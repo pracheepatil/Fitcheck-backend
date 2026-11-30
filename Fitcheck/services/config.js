@@ -6,6 +6,7 @@ const { getStorage } = require("firebase-admin/storage");
 const { createAnalyzer, createStyleMentor } = require("./gemini");
 const { createOutfitStore } = require("./outfits");
 const { createLogger } = require("./logging");
+const { createAnalytics } = require("./analytics");
 
 // Returns shared services injected into controllers and routes.
 function createDependencies(env) {
@@ -23,11 +24,16 @@ function createDependencies(env) {
     storageBucket: env.FIREBASE_STORAGE_BUCKET,
   });
   const logger = createLogger({ projectId: env.GOOGLE_CLOUD_PROJECT });
+  const analytics = createAnalytics({
+    measurementId: env.GA_MEASUREMENT_ID,
+    apiSecret: env.GA_API_SECRET,
+    logger,
+  });
   return {
     auth: getAuth(app),
     logger,
-    analyze: createAnalyzer(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger), // Gemini + ADK outfit analysis
-    styleMentor: createStyleMentor(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger), // On-demand tips (not saved)
+    analyze: createAnalyzer(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger, analytics), // Gemini + ADK outfit analysis
+    styleMentor: createStyleMentor(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger, analytics), // On-demand tips (not saved)
     store: createOutfitStore(getFirestore(app), getStorage(app).bucket()),
   };
 }
