@@ -32,6 +32,7 @@ function createDependencies(env) {
   return {
     auth: getAuth(app),
     logger,
+    analytics,
     analyze: createAnalyzer(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger, analytics), // Gemini + ADK outfit analysis
     styleMentor: createStyleMentor(env.GEMINI_MODEL, env.GEMINI_API_KEY, undefined, logger, analytics), // On-demand tips (not saved)
     store: createOutfitStore(getFirestore(app), getStorage(app).bucket()),

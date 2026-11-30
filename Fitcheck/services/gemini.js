@@ -3,6 +3,7 @@ const { GoogleGenAI } = require("@google/genai");
 const { BaseAgent, InMemoryRunner, createEvent, isFinalResponse } = require("@google/adk");
 const { z } = require("zod");
 const { createLogger, writeLogSafely } = require("./logging");
+const { trackEventSafely } = require("./analytics");
 
 const defaultLogger = createLogger({ projectId: process.env.GOOGLE_CLOUD_PROJECT });
 
@@ -185,6 +186,7 @@ async function generateFeedback({
   logger = defaultLogger,
   summaryLogging = false,
   analytics,
+  endpoint,
 }) {
   const writeStepLog = (service, stage, fields = {}) => writeLogSafely(logger, {
     logType: summaryLogging ? "style_tips_step" : "analyze_step",
@@ -214,20 +216,23 @@ async function generateFeedback({
   });
   try {
     const generateContent = async () => {
+      const requestStartedAt = Date.now();
+      let status = "success";
       try {
         return await genAIClient.models.generateContent({
           model,
           contents: [{ role: "user", parts }],
           config: { systemInstruction, responseMimeType: "application/json", responseJsonSchema: jsonSchema },
         });
+      } catch (error) {
+        status = "error";
+        throw error;
       } finally {
-        try {
-          await analytics?.trackEvent("Gemini API Call");
-        } catch (error) {
-          console.error("Google Analytics event tracking failed:", {
-            errorName: error?.name || "Error",
-          });
-        }
+        trackEventSafely(analytics, "gemini_api_call", {
+          status,
+          response_time_ms: Date.now() - requestStartedAt,
+          endpoint,
+        });
       }
     };
     generated = await logger.logServiceCall("Gemini", "generateContent", generateContent);
@@ -350,6 +355,7 @@ function createAnalyzer(model, apiKey, genAIClient = new GoogleGenAI({ apiKey })
       return await generateFeedback({
         model, genAIClient, userId, parts, systemInstruction: instruction,
         schema: feedbackSchema, jsonSchema: responseJsonSchema, logger, analytics,
+        endpoint: "/api/analyze",
       });
     } finally {
       if (uploadedFileName) {
@@ -367,6 +373,7 @@ function createAnalyzer(model, apiKey, genAIClient = new GoogleGenAI({ apiKey })
 function createStyleMentor(model, apiKey, genAIClient = new GoogleGenAI({ apiKey }), logger = defaultLogger, analytics) {
   return async ({ image, mimeType, userId, outfitName }) => generateFeedback({
     model, genAIClient, userId, logger, analytics,
+    endpoint: "/api/outfits/:outfitId/style-tips",
     parts: [
       {
         text: `Give exactly 5 general styling tips for the outfit in the image` +

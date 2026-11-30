@@ -2,6 +2,7 @@
 const express = require("express");
 const { createFitcheckRouter } = require("./routes/fitcheckRoutes");
 const { createLogger, createRequestLoggingMiddleware, createClientLogsHandler, createFrontendLogsHandler } = require("./services/logging");
+const { createApiAnalyticsMiddleware } = require("./services/analytics");
 
 // Builds the Express app (used in tests with injected dependencies).
 function createApp(dependencies, { apiRoutes = [], logger, frontendLogger } = {}) {
@@ -23,6 +24,7 @@ function createApp(dependencies, { apiRoutes = [], logger, frontendLogger } = {}
   });
   // Assign X-Request-Id and log every HTTP request.
   app.use(createRequestLoggingMiddleware(activeLogger));
+  app.use(createApiAnalyticsMiddleware(dependencies.analytics));
   // Outfit list, analyze, style tips, favourites, etc.
   app.use("/api", createFitcheckRouter(dependencies));
   const { analyzeOutfit, getAnalysis } = require("./controllers/analyzeController").createAnalyzeController(dependencies);
