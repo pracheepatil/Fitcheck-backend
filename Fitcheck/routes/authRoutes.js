@@ -1,3 +1,4 @@
+// Email/password sign-up, sign-in, and session exchange for Firebase ID tokens.
 const express = require("express");
 const {
   createSessionController,

@@ -1,3 +1,4 @@
+// Firestore reads/writes for fitcheck_profiles documents.
 const { FieldValue } = require("firebase-admin/firestore");
 const { db } = require("../config/firebaseAdmin");
 

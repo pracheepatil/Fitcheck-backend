@@ -1,3 +1,4 @@
+// HTTP handlers for outfit submission, analysis retrieval, photos, and style tips.
 const express = require("express");
 const { requireAuthentication } = require("../middleware/auth");
 const { getAnalyzeLifecycleStepNumber, writeLogSafely } = require("../services/logging");
@@ -72,6 +73,7 @@ function getAnalyzeErrorStatusCode(error) {
 }
 
 function createAnalyzeController(dependencies) {
+  // Orchestrates download → store → Gemini/ADK → Firestore.
   const analyzeService = createAnalyzeService(dependencies);
   const logger = dependencies.logger;
   const jsonParser = express.json({ limit: "64kb" });
@@ -116,6 +118,7 @@ function createAnalyzeController(dependencies) {
     });
   }
 
+  // POST /analyze — validates JSON body, runs full analysis pipeline, returns outfitId.
   async function analyzeOutfit(req, res, next) {
     await writeLifecycleLog("request_payload_received", {
       payload: redactAnalyzePayload(req.body),
@@ -168,6 +171,7 @@ function createAnalyzeController(dependencies) {
     return next();
   }
 
+  // GET /getOutfitAnalysis — 202 while pending, 200 when analysis is ready.
   async function getAnalysis(req, res, next) {
     try {
       const result = await dependencies.store.getAnalysis({ outfitId: req.query.outfitId, userId: req.user.uid });
@@ -188,6 +192,7 @@ function createAnalyzeController(dependencies) {
     }
   }
 
+  // GET /outfits/:outfitId/style-tips — generates tips via Gemini/ADK, does not save them.
   async function getStyleTips(req, res, next) {
     const outfitId = req.params.outfitId;
     if (!validOutfitId(outfitId)) return res.status(400).json({ error: "Provide a valid outfitId" });

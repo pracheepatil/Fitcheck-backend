@@ -1,3 +1,4 @@
+// Downloads outfit media from HTTPS URLs, then runs Gemini/ADK and saves to Firestore/Storage.
 const { resolve4 } = require("node:dns/promises");
 const https = require("node:https");
 const net = require("node:net");
@@ -14,6 +15,7 @@ const MAX_MEDIA_REDIRECTS = 5;
 class InvalidMediaError extends Error {}
 class MediaFetchError extends Error {}
 
+// Only public HTTPS URLs are allowed (blocks SSRF via private IPs).
 function validateMediaUrl(value, label) {
   if (typeof value !== "string" || !value || value.length > 16_384) {
     throw new InvalidMediaError(`${label} must be a valid HTTPS URL`);
@@ -93,6 +95,7 @@ function isAllowedDownloadContentType(label, contentType, allowedTypes) {
   return label === "Audio" && contentType === "video/webm";
 }
 
+// Fetches image or audio bytes from the client's URL with timeout and redirect limits.
 async function downloadMedia(value, label, maxBytes, allowedTypes, redirectCount = 0) {
   const url = validateMediaUrl(value, label);
   const address = await resolvePublicIPv4(url.hostname);
@@ -176,6 +179,7 @@ async function downloadMedia(value, label, maxBytes, allowedTypes, redirectCount
   return downloaded;
 }
 
+// Full /analyze pipeline with lifecycle logging at each step.
 function createAnalyzeService({ analyze, store, fetchMedia = downloadMedia, logger }) {
   async function writeLifecycleLog(stage, fields = {}) {
     if (!logger) return;
@@ -238,6 +242,7 @@ function createAnalyzeService({ analyze, store, fetchMedia = downloadMedia, logg
 
   return {
     async analyzeOutfit({ userId, image, audio, details }) {
+      // 1) Download media  2) Create pending submission  3) Analyze  4) Save or mark failed
       validateMediaUrl(image, "Image");
       if (audio != null) validateMediaUrl(audio, "Audio");
 

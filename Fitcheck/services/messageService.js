@@ -1,3 +1,4 @@
+// Persists contact-form submissions to the fitcheck_messages collection.
 const { FieldValue } = require("firebase-admin/firestore");
 const { db } = require("../config/firebaseAdmin");
 

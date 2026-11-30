@@ -1,3 +1,4 @@
+// Email/password auth via Firebase Identity Toolkit REST API (not Admin SDK).
 const { FieldValue } = require("firebase-admin/firestore");
 const { db, firebaseAuth } = require("../config/firebaseAdmin");
 

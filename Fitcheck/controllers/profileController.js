@@ -1,3 +1,4 @@
+// Read and update user profile fields (name, style goal, aesthetics, photo).
 const { AESTHETICS, ProfileNotFoundError, getProfile, updateProfile } = require("../services/profileService");
 
 const EDITABLE_FIELDS = ["name", "styleGoal", "aesthetics", "photoURL"];

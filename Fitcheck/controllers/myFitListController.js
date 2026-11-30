@@ -1,3 +1,4 @@
+// Paginated list of the user's outfits with photo URLs and overall scores.
 const { requireAuthentication } = require("../middleware/auth");
 
 function createMyFitListController(dependencies) {

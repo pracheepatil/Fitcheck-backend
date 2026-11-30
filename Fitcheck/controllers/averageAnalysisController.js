@@ -1,3 +1,4 @@
+// Average scores across the user's uploaded outfits and saved favourites count.
 const { requireAuthentication } = require("../middleware/auth");
 
 function createAverageAnalysisController(dependencies) {

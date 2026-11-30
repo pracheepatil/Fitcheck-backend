@@ -1,3 +1,4 @@
+// Verifies Firebase ID tokens from the Authorization: Bearer header and sets req.user.
 function requireAuthentication(auth, onFailure) {
   const invalidTokenCodes = new Set([
     "auth/argument-error", "auth/invalid-id-token", "auth/id-token-expired",
@@ -10,6 +11,7 @@ function requireAuthentication(auth, onFailure) {
       return res.status(401).json({ error: "A Firebase ID token is required" });
     }
     try {
+      // checkRevoked=true so revoked tokens are rejected immediately.
       req.user = await auth.verifyIdToken(match[1], true);
       if (!req.user.uid) throw new Error("Verified token has no user ID");
       return next();

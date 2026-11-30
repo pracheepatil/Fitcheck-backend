@@ -1,3 +1,4 @@
+// Main FitCheck API routes (outfits, analysis, favourites, style journey).
 const express = require("express");
 const { createAnalyzeController } = require("../controllers/analyzeController");
 const { createAverageAnalysisController } = require("../controllers/averageAnalysisController");
@@ -22,10 +23,10 @@ function createFitcheckRouter(dependencies) {
   router.get("/getMyFitList", getMyFitList);
   router.get("/getFavouriteList", getFavouriteList);
   router.get("/getStyleJourney", getStyleJourney);
-  router.post("/analyze", analyzeOutfit);
+  router.post("/analyze", analyzeOutfit); // Submit outfit photo → Gemini + ADK → Firestore
   router.get("/getOutfitAnalysis", getAnalysis);
   router.get("/outfits/:outfitId/photo", getPhoto);
-  router.get("/outfits/:outfitId/style-tips", getStyleTips);
+  router.get("/outfits/:outfitId/style-tips", getStyleTips); // Fresh AI tips, not persisted
 
   return router;
 }

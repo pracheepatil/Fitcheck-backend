@@ -1,3 +1,4 @@
+// GET/PATCH the signed-in user's profile document in Firestore.
 const express = require("express");
 const { firebaseAuth } = require("../config/firebaseAdmin");
 const { requireAuthentication } = require("../middleware/auth");

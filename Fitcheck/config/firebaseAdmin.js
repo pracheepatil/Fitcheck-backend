@@ -1,3 +1,4 @@
+// Shared Firebase Admin instance for auth routes and profile (separate from services/config.js).
 const {
   getApps,
   initializeApp,

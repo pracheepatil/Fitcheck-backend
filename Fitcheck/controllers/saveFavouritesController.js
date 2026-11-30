@@ -1,3 +1,4 @@
+// Toggle favourite flag on a owned outfit (idempotent).
 const { requireAuthentication } = require("../middleware/auth");
 const { OutfitNotFoundError } = require("../services/outfits");
 

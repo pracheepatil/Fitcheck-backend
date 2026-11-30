@@ -1,3 +1,4 @@
+// HTTP handlers for sign-up, sign-in, session, and Firebase connectivity test.
 const {
   AuthServiceError,
   createSession,

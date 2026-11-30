@@ -1,3 +1,4 @@
+// Cloud Logging wrapper, request IDs, and /analyze lifecycle step numbering.
 const { AsyncLocalStorage } = require("node:async_hooks");
 const crypto = require("node:crypto");
 
@@ -6,6 +7,7 @@ const requestContext = new AsyncLocalStorage();
 const CLOUD_LOG_SEVERITIES = new Set([
   "DEFAULT", "DEBUG", "INFO", "NOTICE", "WARNING", "ERROR", "CRITICAL", "ALERT", "EMERGENCY",
 ]);
+// Ordered steps for analyze_lifecycle logs (used in Cloud Logging filters).
 const ANALYZE_LIFECYCLE_STEPS = Object.freeze({
   request_received: 1,
   request_payload_received: 2,
@@ -59,6 +61,7 @@ async function writeLogSafely(logger, entry) {
   }
 }
 
+// Writes structured JSON to stdout locally, or to Cloud Logging when projectId is set.
 function createLogger({ projectId, logName = "fitcheck", writeEntry, cloudLog: suppliedCloudLog } = {}) {
   let cloudLog = suppliedCloudLog;
   if (!writeEntry && !cloudLog && projectId) {
@@ -133,6 +136,7 @@ function createLogger({ projectId, logName = "fitcheck", writeEntry, cloudLog: s
   return { write, logServiceCall, REQUEST_ID_HEADER };
 }
 
+// Generates or forwards X-Request-Id and logs http_request on response finish.
 function createRequestLoggingMiddleware(logger) {
   return (req, res, next) => {
     const incoming = req.get(REQUEST_ID_HEADER);

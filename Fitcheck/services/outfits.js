@@ -1,3 +1,4 @@
+// Firestore + Cloud Storage persistence for outfits, media, analysis, and scores.
 const { randomUUID } = require("node:crypto");
 
 const COLLECTIONS = {
@@ -27,6 +28,7 @@ class OutfitMediaNotFoundError extends Error {}
 class OutfitAnalysisNotFoundError extends Error {}
 class OutfitDataConflictError extends Error {}
 
+// All outfit reads/writes go through this store (keeps collection names in one place).
 function createOutfitStore(db, bucket) {
   const urlFor = (path) =>
     `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media`;
@@ -405,6 +407,7 @@ function createOutfitStore(db, bucket) {
       return { buffer, mimeType: type.mime };
     },
 
+    // Upload photo/audio to Storage and create pending Firestore records before AI runs.
     async createSubmission({ userId, image, mimeType, outfitName, occasion, category, favourite = false, audio }) {
       const outfitId = randomUUID();
       const mediaId = randomUUID();
@@ -457,6 +460,7 @@ function createOutfitStore(db, bucket) {
       }
     },
 
+    // Atomically writes analysis + scores and marks outfit status uploaded.
     async completeAnalysis({ outfitId, userId, analysis }) {
       const detailsRef = db.collection(COLLECTIONS.details).doc(outfitId);
       const mediaQuery = db.collection(COLLECTIONS.media).where("outfitId", "==", outfitId).limit(2);
@@ -484,6 +488,7 @@ function createOutfitStore(db, bucket) {
       });
     },
 
+    // Marks a pending outfit failed when Gemini/ADK or persistence errors.
     async failAnalysis({ outfitId, userId }) {
       const detailsRef = db.collection(COLLECTIONS.details).doc(outfitId);
       await db.runTransaction(async (transaction) => {

@@ -1,3 +1,4 @@
+// Contact form — saves a message to Firestore.
 const { saveMessage } = require("../services/messageService");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

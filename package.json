@@ -1,0 +1,9 @@
+{
+  "name": "fitcheck-backend",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix Fitcheck test",
+    "start": "npm --prefix Fitcheck start",
+    "ci": "npm --prefix Fitcheck ci"
+  }
+}

@@ -1,3 +1,4 @@
+// Dev/diagnostic route to confirm Firestore connectivity.
 const express = require("express");
 const { db } = require("../config/firebaseAdmin");
 

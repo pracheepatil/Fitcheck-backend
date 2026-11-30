@@ -1,3 +1,4 @@
+// Weekly average scores for the user's outfits over the last N weeks.
 const { requireAuthentication } = require("../middleware/auth");
 const { DEFAULT_STYLE_JOURNEY_WEEKS, MAX_STYLE_JOURNEY_WEEKS } = require("../services/outfits");
 

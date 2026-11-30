@@ -1,13 +1,16 @@
+// Express entry point — wires routes, middleware, logging, and Firebase/Gemini dependencies.
 const express = require("express");
 const { createFitcheckRouter } = require("./routes/fitcheckRoutes");
 const { createLogger, createRequestLoggingMiddleware, createClientLogsHandler, createFrontendLogsHandler } = require("./services/logging");
 
+// Builds the Express app (used in tests with injected dependencies).
 function createApp(dependencies, { apiRoutes = [], logger, frontendLogger } = {}) {
   const activeLogger = logger || dependencies.logger ||
     createLogger({ projectId: process.env.GOOGLE_CLOUD_PROJECT });
   const activeFrontendLogger = frontendLogger || dependencies.frontendLogger ||
     createLogger({ projectId: process.env.GOOGLE_CLOUD_PROJECT, logName: "react-frontend-logs" });
   const app = express();
+  // CORS for the React frontend; OPTIONS preflight returns 204.
   app.use((req, res, next) => {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Expose-Headers", "X-Request-Id");
@@ -18,15 +21,19 @@ function createApp(dependencies, { apiRoutes = [], logger, frontendLogger } = {}
     }
     return next();
   });
+  // Assign X-Request-Id and log every HTTP request.
   app.use(createRequestLoggingMiddleware(activeLogger));
+  // Outfit list, analyze, style tips, favourites, etc.
   app.use("/api", createFitcheckRouter(dependencies));
   const { analyzeOutfit, getAnalysis } = require("./controllers/analyzeController").createAnalyzeController(dependencies);
+  // Legacy paths kept for older clients (same handlers as /api/*).
   app.post("/analyze", analyzeOutfit);
   app.get("/getOutfitAnalysis", getAnalysis);
   app.use("/api", express.json());
   app.post("/api/client-logs", createClientLogsHandler(activeLogger));
   app.post("/api/log-frontend", createFrontendLogsHandler(activeFrontendLogger));
   for (const [path, router] of apiRoutes) app.use(path, router);
+  // Liveness check for Cloud Run and local dev.
   app.get("/api/health", (req, res) => {
     res.json({ success: true, message: "FitCheck backend is running" });
   });
@@ -49,6 +56,7 @@ function createApp(dependencies, { apiRoutes = [], logger, frontendLogger } = {}
   });
   return app;
 }
+// Start the server when run directly: node app.js
 if (require.main === module) {
   try {
     require("dotenv/config");

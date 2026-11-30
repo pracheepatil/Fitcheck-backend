@@ -1,3 +1,4 @@
+// Lighter token check for /api/auth/session (sets req.firebaseUser, not req.user).
 const { firebaseAuth } = require("../config/firebaseAdmin");
 
 async function verifyFirebaseToken(req, res, next) {

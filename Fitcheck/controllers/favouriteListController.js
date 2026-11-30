@@ -1,3 +1,4 @@
+// Paginated list of outfits the user marked as favourite.
 const { requireAuthentication } = require("../middleware/auth");
 const FAVOURITE_CATEGORIES = ["Casual", "Streetwear", "Formal", "Vintage", "Minimalist"];
 
