@@ -181,7 +181,9 @@ test("logServiceCall records Gemini duration and errors", async () => {
     /boom/,
   );
   assert.equal(entries[1].status, "error");
-  assert.equal(entries[1].error, "boom");
+  assert.equal(entries[1].errorName, "Error");
+  assert.equal(entries[1].statusCode, undefined);
+  assert.equal(JSON.stringify(entries[1]).includes("boom"), false);
 });
 
 test("logServiceCall does not let failed log writes affect the service result", async () => {

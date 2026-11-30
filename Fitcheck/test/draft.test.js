@@ -272,7 +272,10 @@ test("style tips report a model failure without saving feedback", async (t) => {
 test("style mentor sends image and context to Gemini and validates its response through ADK", async () => {
   let request;
   const entries = [];
-  const logger = { write: async (entry) => entries.push(entry) };
+  const trackedEvents = [];
+  const logger = createLogger({
+    writeEntry: async ({ payload }) => entries.push(payload),
+  });
   const client = {
     models: {
       generateContent: async (input) => {
@@ -293,7 +296,9 @@ test("style mentor sends image and context to Gemini and validates its response 
       },
     },
   };
-  const mentor = createStyleMentor("fake", "unused", client, logger);
+  const mentor = createStyleMentor("fake", "unused", client, logger, {
+    trackEvent: async (eventName) => trackedEvents.push(eventName),
+  });
   assert.deepEqual(await mentor({
     image: png, mimeType: "image/png", userId: "alice",
     outfitName: "Look", occasion: "Work", category: "Casual",
@@ -314,21 +319,42 @@ test("style mentor sends image and context to Gemini and validates its response 
   assert.match(request.contents[0].parts[0].text, /exactly 5 general styling tips/);
   assert.doesNotMatch(request.contents[0].parts[0].text, /"occasion":"Work"/);
   assert.equal(request.contents[0].parts[1].inlineData.data, png.toString("base64"));
-  assert.deepEqual(entries.map(({ service, stage }) => [service, stage]), [
+  assert.deepEqual(entries.filter(({ logType }) => logType === "style_tips_step")
+    .map(({ service, stage }) => [service, stage]), [
     ["Gemini", "request_started"],
     ["Gemini", "response_received"],
     ["ADK", "request_started"],
     ["ADK", "response_received"],
   ]);
+  assert.deepEqual(entries.filter(({ logType }) => logType === "service_call")
+    .map(({ service, operation, status }) => [service, operation, status]), [
+    ["Gemini", "generateContent", "ok"],
+  ]);
   assert.ok(!JSON.stringify(entries).includes(png.toString("base64")));
   assert.ok(!JSON.stringify(entries).includes("Try a blue jacket."));
+  assert.deepEqual(trackedEvents, ["Gemini API Call"]);
   client.models.generateContent = async () => ({ text: '{"tips":["Only one"]}' });
   await assert.rejects(mentor({ image: png, mimeType: "image/png", userId: "alice" }), /ADK feedback validation failed/);
-  assert.deepEqual(entries.slice(-4).map(({ service, stage }) => [service, stage]), [
+  assert.deepEqual(trackedEvents, ["Gemini API Call", "Gemini API Call"]);
+  assert.deepEqual(entries.filter(({ logType }) => logType === "style_tips_step").slice(-4)
+    .map(({ service, stage }) => [service, stage]), [
     ["Gemini", "request_started"],
     ["Gemini", "response_received"],
     ["ADK", "request_started"],
     ["ADK", "request_failed"],
+  ]);
+  client.models.generateContent = async () => { throw new Error("Gemini unavailable"); };
+  await assert.rejects(mentor({ image: png, mimeType: "image/png", userId: "alice" }), /Gemini analysis failed/);
+  assert.deepEqual(trackedEvents, [
+    "Gemini API Call",
+    "Gemini API Call",
+    "Gemini API Call",
+  ]);
+  assert.deepEqual(entries.filter(({ logType }) => logType === "service_call")
+    .map(({ service, operation, status }) => [service, operation, status]), [
+    ["Gemini", "generateContent", "ok"],
+    ["Gemini", "generateContent", "ok"],
+    ["Gemini", "generateContent", "error"],
   ]);
 });
 

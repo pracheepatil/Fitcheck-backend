@@ -126,7 +126,9 @@ function createLogger({ projectId, logName = "fitcheck", writeEntry, cloudLog: s
         endedAt: new Date().toISOString(),
         durationMs: Date.now() - start,
         status: "error",
-        error: error?.message || String(error),
+        errorName: error?.name || "Error",
+        errorCode: error?.code,
+        statusCode: error?.response?.status,
         severity: "ERROR",
       });
       throw error;
