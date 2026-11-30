@@ -2,6 +2,7 @@
 const express = require("express");
 const { requireAuthentication } = require("../middleware/auth");
 const { getAnalyzeLifecycleStepNumber, writeLogSafely } = require("../services/logging");
+const { trackEventSafely } = require("../services/analytics");
 const {
   OutfitNotFoundError,
   OutfitMediaNotFoundError,
@@ -76,6 +77,7 @@ function createAnalyzeController(dependencies) {
   // Orchestrates download → store → Gemini/ADK → Firestore.
   const analyzeService = createAnalyzeService(dependencies);
   const logger = dependencies.logger;
+  const analytics = dependencies.analytics;
   const jsonParser = express.json({ limit: "64kb" });
 
   async function writeLifecycleLog(stage, fields = {}) {
@@ -103,6 +105,11 @@ function createAnalyzeController(dependencies) {
   }
 
   function logAnalyzeRequest(req, res, next) {
+    res.locals.outfitUploadStartedAt = Date.now();
+    trackEventSafely(analytics, "outfit_upload_attempt", {
+      endpoint: req.baseUrl === "/api" ? "/api/analyze" : "/analyze",
+      method: req.method,
+    });
     writeLifecycleLog("request_received", { status: "started" }).then(() => next(), () => next());
   }
 
@@ -145,6 +152,12 @@ function createAnalyzeController(dependencies) {
         status: "completed",
         statusCode: 201,
         outfitId,
+      });
+      trackEventSafely(analytics, "outfit_upload_success", {
+        endpoint: req.baseUrl === "/api" ? "/api/analyze" : "/analyze",
+        method: req.method,
+        status_code: 201,
+        response_time_ms: Date.now() - res.locals.outfitUploadStartedAt,
       });
       return res.status(201).json(createAnalyzeResponse(outfitId));
     } catch (error) {
